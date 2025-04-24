@@ -1,13 +1,13 @@
 <?php
 /**
- * Able Player WordPress plugin, accessible HTML5 media player
+ * Able Player, accessible HTML5 media player
  *
  * @package     Able Player
  * @author      Terrill Thompson
  * @license     MIT
  *
  * @wordpress-plugin
- * Plugin Name: Able Player
+ * Plugin Name:  Able Player, accessible HTML5 media player
  * Plugin URI:  https://github.com/ableplayer/ableplayer-wordpress
  * Description: This plug-in uses Able Player, an open-source fully-accessible cross-browser HTML5 media player, to embed audio or video within your WordPress page.
  * Author:      Terrill Thompson
@@ -15,15 +15,14 @@
  * Text Domain: ableplayer
  * License:     MIT
  * License URI: https://github.com/ableplayer/ableplayer-wordpress/blob/master/LICENSE
- * Domain Path: lang
- * Version:     1.2.1
+ * Version:     1.2.2
  */
 
 // Configure debugging mode.
 define( 'ABLEPLAYER_DEBUG', false );
 
 // Get current version number.
-define( 'ABLEPLAYER_VERSION', '1.2.1' );
+define( 'ABLEPLAYER_VERSION', '1.2.2' );
 
 register_activation_hook( __FILE__, 'ableplayer_activation' );
 /**
@@ -46,8 +45,8 @@ function ableplayer_plugin_deactivated() {
  */
 function ableplayer_enqueue_scripts() {
 	// Register/enqueue other dependencies.
-	wp_enqueue_script( 'js-cookie', plugins_url( 'thirdparty', __FILE__ ) . '/js.cookie.js', array( 'jquery' ) );
-	wp_enqueue_script( 'vimeo', 'https://player.vimeo.com/api/player.js' );
+	wp_enqueue_script( 'js-cookie', plugins_url( 'thirdparty', __FILE__ ) . '/js.cookie.js', array( 'jquery' ), ABLEPLAYER_VERSION, true );
+	wp_enqueue_script( 'vimeo', 'https://player.vimeo.com/api/player.js', array(), ABLEPLAYER_VERSION, true );
 
 	// if the environment is production, use minified files. Otherwise, inherit the value of SCRIPT_DEBUG.
 	$is_production = ( function_exists( 'wp_get_environment_type' ) && wp_get_environment_type() === 'production' ) ? true : SCRIPT_DEBUG;
@@ -78,7 +77,7 @@ function ableplayer_enqueue_scripts() {
 	$css_dir = apply_filters( 'able_player_css', plugins_url( 'build', __FILE__ ) . '/' . $css_file, $is_production );
 
 	// Enqueue Able Player script and CSS.
-	wp_enqueue_script( 'ableplayer', $js_dir, array( 'jquery' ), ABLEPLAYER_VERSION );
+	wp_enqueue_script( 'ableplayer', $js_dir, array( 'jquery' ), ABLEPLAYER_VERSION, true );
 	wp_enqueue_style( 'ableplayer', $css_dir, array(), ABLEPLAYER_VERSION );
 }
 add_action( 'wp_enqueue_scripts', 'ableplayer_enqueue_scripts' );
@@ -330,7 +329,7 @@ function ableplayer_shortcode( $atts, $content = null ) {
 			'vimeo-id'         => '',
 			'vimeo-desc-id'    => '',
 			'autoplay'         => 'false',
-			'preload'          => 'auto',
+			'preload'          => 'metadata',
 			'loop'             => 'false',
 			'playsinline'      => 'true',
 			'hidecontrols'     => 'false',
@@ -356,7 +355,7 @@ function ableplayer_shortcode( $atts, $content = null ) {
 	} else {
 		// build a video player.
 		$o  = '<video ';
-		$o .= ' id="' . $all_atts['id'] . '"';
+		$o .= ' id="' . esc_attr( $all_atts['id'] ) . '"';
 		$o .= ' data-able-player';
 		if ( ableplayer_is_true( $all_atts['autoplay'] ) ) {
 			$o .= ' autoplay';
@@ -370,56 +369,54 @@ function ableplayer_shortcode( $atts, $content = null ) {
 		if ( ableplayer_is_true( $all_atts['hidecontrols'] ) ) {
 			$o .= ' data-hide-controls';
 		}
-		if ( ! empty( $all_atts['preload'] ) ) {
-			$o .= ' preload="' . $all_atts['preload'] . '"';
+		$preload = ( in_array( $all_atts['preload'], array( 'auto', 'metadata', 'none' ), true ) ) ? $all_atts['preload'] : '';
+		if ( $preload ) {
+			$o .= ' preload="' . esc_attr( $preload ) . '"';
 		}
 		if ( ! empty( $all_atts['poster'] ) ) {
-			$o .= ' poster="' . $all_atts['poster'] . '"';
+			$o .= ' poster="' . esc_attr( $all_atts['poster'] ) . '"';
 		}
 		if ( ! empty( $all_atts['width'] ) ) {
-			$o .= ' width="' . $all_atts['width'] . '"';
+			$o .= ' width="' . esc_attr( $all_atts['width'] ) . '"';
 		}
 		if ( ! empty( $all_atts['height'] ) ) {
-			$o .= ' height="' . $all_atts['height'] . '"';
-		}
-		if ( ! empty( $all_atts['poster'] ) ) {
-			$o .= ' poster="' . $all_atts['poster'] . '"';
+			$o .= ' height="' . esc_attr( $all_atts['height'] ) . '"';
 		}
 		if ( ! empty( $all_atts['heading'] ) ) {
-			$o .= ' data-heading-level="' . $all_atts['heading'] . '"';
+			$o .= ' data-heading-level="' . esc_attr( $all_atts['heading'] ) . '"';
 		}
 		if ( ! empty( $all_atts['speed'] ) ) {
-			$o .= ' data-speed-icons="' . $all_atts['speed'] . '"';
+			$o .= ' data-speed-icons="' . esc_attr( $all_atts['speed'] ) . '"';
 		}
 		if ( ! empty( $all_atts['start'] ) ) {
-			$o .= ' data-start-time="' . $all_atts['start'] . '"';
+			$o .= ' data-start-time="' . esc_attr( $all_atts['start'] ) . '"';
 		}
 		if ( ! empty( $all_atts['volume'] ) ) {
-			$o .= 'data-volume="' . $all_atts['volume'] . '"';
+			$o .= 'data-volume="' . esc_attr( $all_atts['volume'] ) . '"';
 		}
 		if ( ! empty( $all_atts['seekinterval'] ) ) {
-			$o .= ' data-seek-interval="' . $all_atts['seekinterval'] . '"';
+			$o .= ' data-seek-interval="' . esc_attr( $all_atts['seekinterval'] ) . '"';
 		}
 		if ( ! empty( $all_atts['nowplaying'] ) ) {
-			$o .= ' data-show-now-playing="' . $all_atts['nowplaying'] . '"';
+			$o .= ' data-show-now-playing="' . esc_attr( $all_atts['nowplaying'] ) . '"';
 		}
 		if ( ! empty( $all_atts['skin'] ) ) {
-			$o .= ' data-skin="' . $all_atts['skin'] . '"';
+			$o .= ' data-skin="' . esc_attr( $all_atts['skin'] ) . '"';
 		}
 		if ( ! empty( $all_atts['youtube-id'] ) ) {
-			$o .= ' data-youtube-id="' . $all_atts['youtube-id'] . '"';
+			$o .= ' data-youtube-id="' . esc_attr( $all_atts['youtube-id'] ) . '"';
 		}
 		if ( ! empty( $all_atts['youtube-desc-id'] ) ) {
-			$o .= ' data-youtube-desc-id="' . $all_atts['youtube-desc-id'] . '"';
+			$o .= ' data-youtube-desc-id="' . esc_attr( $all_atts['youtube-desc-id'] ) . '"';
 		}
 		if ( ! empty( $all_atts['youtube-nocookie'] ) ) {
-			$o .= ' data-youtube-nocookie="' . $all_atts['youtube-nocookie'] . '"';
+			$o .= ' data-youtube-nocookie="' . esc_attr( $all_atts['youtube-nocookie'] ) . '"';
 		}
 		if ( ! empty( $all_atts['vimeo-id'] ) ) {
-			$o .= ' data-vimeo-id="' . $all_atts['vimeo-id'] . '"';
+			$o .= ' data-vimeo-id="' . esc_attr( $all_atts['vimeo-id'] ) . '"';
 		}
 		if ( ! empty( $all_atts['vimeo-desc-id'] ) ) {
-			$o .= ' data-vimeo-desc-id="' . $all_atts['vimeo-desc-id'] . '"';
+			$o .= ' data-vimeo-desc-id="' . esc_attr( $all_atts['vimeo-desc-id'] ) . '"';
 		}
 		$o .= '>';
 
