@@ -3,26 +3,30 @@
  * Able Player, accessible HTML5 media player
  *
  * @package     Able Player
- * @author      Terrill Thompson
+ * @author      Joe Dolson
  * @license     MIT
  *
  * @wordpress-plugin
  * Plugin Name:  Able Player, accessible HTML5 media player
  * Plugin URI:  https://github.com/ableplayer/ableplayer-wordpress
  * Description: This plug-in uses Able Player, an open-source fully-accessible cross-browser HTML5 media player, to embed audio or video within your WordPress page.
- * Author:      Terrill Thompson
- * Author URI:  http://terrillthompson.com
+ * Author:      Joe Dolson
+ * Author URI:  https://www.joedolson.com
  * Text Domain: ableplayer
  * License:     MIT
  * License URI: https://github.com/ableplayer/ableplayer-wordpress/blob/master/LICENSE
- * Version:     1.2.2
+ * Version:     2.0.0
  */
 
 // Configure debugging mode.
 define( 'ABLEPLAYER_DEBUG', false );
 
 // Get current version number.
-define( 'ABLEPLAYER_VERSION', '1.2.2' );
+define( 'ABLEPLAYER_VERSION', '2.0.0' );
+
+require_once plugin_dir_path( __FILE__ ) . 'inc/settings.php';
+require_once plugin_dir_path( __FILE__ ) . 'inc/generator.php';
+require_once plugin_dir_path( __FILE__ ) . 'inc/kses.php';
 
 register_activation_hook( __FILE__, 'ableplayer_activation' );
 /**
@@ -44,46 +48,99 @@ function ableplayer_plugin_deactivated() {
  * Load styles and scripts to head.
  */
 function ableplayer_enqueue_scripts() {
+	$debug   = ( SCRIPT_DEBUG || ABLEPLAYER_DEBUG ) ? true : false;
+	$version = ABLEPLAYER_VERSION;
+	$version = ( $debug ) ? $version . '-' . wp_rand( 1000, 9999 ) : $version;
 	// Register/enqueue other dependencies.
-	wp_enqueue_script( 'js-cookie', plugins_url( 'thirdparty', __FILE__ ) . '/js.cookie.js', array( 'jquery' ), ABLEPLAYER_VERSION, true );
-	wp_enqueue_script( 'vimeo', 'https://player.vimeo.com/api/player.js', array(), ABLEPLAYER_VERSION, true );
+	$cookie_js = ( $debug ) ? '/js.cookie.js' : '/js.cookie.min.js';
+	wp_enqueue_script( 'js-cookie', plugins_url( 'thirdparty', __FILE__ ) . $cookie_js, array(), $version, true );
+	wp_enqueue_script( 'vimeo', 'https://player.vimeo.com/api/player.js', array(), $version, true );
+	wp_enqueue_style( 'ableplayer-video', plugins_url( 'assets', __FILE__ ) . '/css/media.css', array(), $version );
+	$media_js = ( $debug ) ? 'media.js' : 'media.min.js';
+	wp_register_script( 'ableplayer-video', plugins_url( 'assets', __FILE__ ) . '/js/' . $media_js, array(), $version, true );
+	wp_localize_script(
+		'ableplayer-video',
+		'ableplayer',
+		array(
+			'settings' => ableplayer_get_settings(),
+		)
+	);
 
-	// if the environment is production, use minified files. Otherwise, inherit the value of SCRIPT_DEBUG.
-	$is_production = ( function_exists( 'wp_get_environment_type' ) && wp_get_environment_type() === 'production' ) ? true : SCRIPT_DEBUG;
-
-	$js_file  = ( $is_production ) ? 'ableplayer.min.js' : 'ableplayer.js';
-	$css_file = ( $is_production ) ? 'ableplayer.min.css' : 'ableplayer.css';
+	$js_file  = ( $debug ) ? 'ableplayer.js' : 'ableplayer.min.js';
+	$css_file = ( $debug ) ? 'styles/ableplayer.css' : 'build/ableplayer.min.css';
 	/**
 	 * Filter the Able Player JS URL.
 	 *
 	 * @hook able_player_js
 	 *
 	 * @param {string} $url URL to Able Player root directory.
-	 * @param {bool}   $is_production True if environment is designated as production.
+	 * @param {bool}   $debug True if environment is in debugging.
 	 *
-	 * @return string
+	 * @return {string}
 	 */
-	$js_dir = apply_filters( 'able_player_js', plugins_url( 'build', __FILE__ ) . '/' . $js_file, $is_production );
+	$js_dir = apply_filters( 'able_player_js', plugins_url( 'build', __FILE__ ) . '/' . $js_file, $debug );
 	/**
 	 * Filter the Able Player CSS URL.
 	 *
 	 * @hook able_player_css
 	 *
 	 * @param {string} $url URL to Able Player root directory.
-	 * @param {bool}   $is_production True if environment is designated as production.
+	 * @param {bool}   $debug True if environment is debugging.
 	 *
-	 * @return string
+	 * @return {string}
 	 */
-	$css_dir = apply_filters( 'able_player_css', plugins_url( 'build', __FILE__ ) . '/' . $css_file, $is_production );
+	$css_dir = apply_filters( 'able_player_css', plugins_url( '', __FILE__ ) . '/' . $css_file, $debug );
 
-	// Enqueue Able Player script and CSS.
-	wp_enqueue_script( 'ableplayer', $js_dir, array( 'jquery' ), ABLEPLAYER_VERSION, true );
-	wp_enqueue_style( 'ableplayer', $css_dir, array(), ABLEPLAYER_VERSION );
+	$dependencies = array( 'js-cookie', 'jquery', 'ableplayer-video' );
+	/**
+	 * Filter the Able Player script dependencies.
+	 *
+	 * @hook ableplayer_dependencies
+	 *
+	 * @param {array} $dependencies Array of scripts required by the main Able Player script.
+	 * @param {bool}  $debug True if environment is in debugging mode.
+	 *
+	 * @return {array}
+	 */
+	$dependencies = apply_filters( 'ableplayer_dependencies', $dependencies, $debug );
+	wp_enqueue_script( 'ableplayer', $js_dir, $dependencies, $version, true );
+	wp_enqueue_style( 'ableplayer', $css_dir, array(), $version );
 }
 add_action( 'wp_enqueue_scripts', 'ableplayer_enqueue_scripts' );
 
 /**
- * Self-documenting array of AblePlayer attributes.
+ * Enqueue admin JS and CSS.
+ */
+function ableplayer_admin_scripts() {
+	$version  = ABLEPLAYER_VERSION;
+	$version  = ( SCRIPT_DEBUG ) ? $version . '-' . wp_rand( 1000, 9999 ) : $version;
+	$admin_js = ( SCRIPT_DEBUG ) ? 'admin.js' : 'admin.min.js';
+	wp_enqueue_script( 'ableplayer-js', plugins_url( '/assets/js/' . $admin_js, __FILE__ ), array( 'jquery', 'wp-a11y', 'clipboard' ), $version, true );
+	wp_localize_script(
+		'ableplayer-js',
+		'ableplayer',
+		array(
+			'posterTitle'      => 'Select Poster Image',
+			'sourceTitle'      => 'Select Video',
+			'captionsTitle'    => 'Select Captions',
+			'subtitlesTitle'   => 'Select Subtitles',
+			'descriptionTitle' => 'Select Description',
+			'chaptersTitle'    => 'Select Chapters',
+			'buttonName'       => 'Choose Media',
+			'thumbHeight'      => '100',
+			'removed'          => __( 'Selected media removed', 'ableplayer' ),
+			'homeUrl'          => home_url(),
+		)
+	);
+	if ( function_exists( 'wp_enqueue_media' ) && ! did_action( 'wp_enqueue_media' ) ) {
+		wp_enqueue_media();
+	}
+	wp_enqueue_style( 'ableplayer', plugins_url( '/assets/css/admin.css', __FILE__ ), array(), $version );
+}
+add_action( 'admin_enqueue_scripts', 'ableplayer_admin_scripts' );
+
+/**
+ * Self-documenting array of Able Player attributes.
  *
  * @return array
  */
@@ -260,11 +317,11 @@ function able_player_parameters() {
 		),
 		'vimeo-id'            => array(
 			'default'     => '',
-			'description' => __( 'ID of a video on Vimeo.', 'ableplayer' ),
+			'description' => __( 'ID or URL of a video on Vimeo.', 'ableplayer' ),
 		),
 		'vimeo-desc-id'       => array(
 			'default'     => '',
-			'description' => __( 'ID of an alternate described version of a video on Vimeo', 'ableplayer' ),
+			'description' => __( 'ID or URL of an alternate described version of a video on Vimeo', 'ableplayer' ),
 		),
 		'width'               => array(
 			'default'     => '',
@@ -278,11 +335,11 @@ function able_player_parameters() {
 		),
 		'youtube-id'          => array(
 			'default'     => '',
-			'description' => __( '11-character YouTube ID or a URL to a YouTube video page.', 'ableplayer' ),
+			'description' => __( 'YouTube ID or a URL to a YouTube video page.', 'ableplayer' ),
 		),
 		'youtube-desc-id'     => array(
 			'default'     => '',
-			'description' => __( '11-character YouTube ID of an alternative described version of a video.', 'ableplayer' ),
+			'description' => __( 'YouTube ID or URL of an alternative described version of a video.', 'ableplayer' ),
 		),
 		'youtube-nocookie'    => array(
 			'default'     => '',
@@ -303,6 +360,20 @@ function able_player_parameters() {
 	 */
 	return apply_filters( 'ableplayer_default_parameters', $params );
 }
+
+/**
+ * Remove Media Element scripts.
+ */
+function ableplayer_remove_scripts() {
+	if ( ! is_admin() ) {
+		$elements = ableplayer_get_settings( 'disable_elements' );
+		if ( 'true' === $elements ) {
+			wp_deregister_script( 'mediaelement' );
+			wp_deregister_script( 'wp-playlist' );
+		}
+	}
+}
+add_action( 'init', 'ableplayer_remove_scripts' );
 
 /**
  * Add support for [ableplayer] shortcode.
@@ -328,6 +399,13 @@ function ableplayer_shortcode( $atts, $content = null ) {
 			'youtube-nocookie' => '',
 			'vimeo-id'         => '',
 			'vimeo-desc-id'    => '',
+			'media-id'         => '',
+			'media-desc-id'    => '',
+			'media-asl-id'     => '',
+			'captions'         => '',
+			'subtitles'        => '',
+			'descriptions'     => '',
+			'chapters'         => '',
 			'autoplay'         => 'false',
 			'preload'          => 'metadata',
 			'loop'             => 'false',
@@ -348,11 +426,65 @@ function ableplayer_shortcode( $atts, $content = null ) {
 		'ableplayer'
 	);
 
-	// output.
-	if ( ! ( $all_atts['youtube-id'] || $all_atts['vimeo-id'] ) ) {
-		// required fields are missing.
+	$source = '';
+	if ( ! ( $all_atts['youtube-id'] || $all_atts['vimeo-id'] || $all_atts['media-id'] ) ) {
+		// Shortcode must have one of YouTube, Vimeo, or local video source.
 		return false;
 	} else {
+		if ( $all_atts['media-id'] ) {
+			// If Video ID is set but is not a valid URL, return.
+			$media_id = ( is_numeric( $all_atts['media-id'] ) ) ? wp_get_attachment_url( $all_atts['media-id'] ) : $all_atts['media-id'];
+			if ( ! $media_id ) {
+				return false;
+			} else {
+				$type   = get_post_mime_type( $media_id );
+				$source = '<source type="' . esc_attr( $type ) . '" src="' . esc_url( $media_id ) . '">';
+			}
+		}
+		if ( $all_atts['media-desc-id'] ) {
+			// If Video ID is set but is not a valid URL, return.
+			$media_desc_id = ( is_numeric( $all_atts['media-desc-id'] ) ) ? wp_get_attachment_url( $all_atts['media-desc-id'] ) : $all_atts['media-desc-id'];
+			if ( $media_desc_id ) {
+				$type   = get_post_mime_type( $media_desc_id );
+				$source = '<source data-desc-src type="' . esc_attr( $type ) . '" src="' . esc_url( $media_desc_id ) . '">';
+			}
+		}
+		if ( $all_atts['media-asl-id'] ) {
+			// If Video ID is set but is not a valid URL, return.
+			$media_desc_id = ( is_numeric( $all_atts['media-asl-id'] ) ) ? wp_get_attachment_url( $all_atts['media-asl-id'] ) : $all_atts['media-desc-id'];
+			if ( $media_desc_id ) {
+				$type   = get_post_mime_type( $media_desc_id );
+				$source = '<source data-sign-src type="' . esc_attr( $type ) . '" src="' . esc_url( $media_desc_id ) . '">';
+			}
+		}
+
+		$tracks = array();
+		$kinds  = array(
+			'captions'     => __( 'Captions', 'ableplayer' ),
+			'subtitles'    => __( 'Subtitles', 'ableplayer' ),
+			'descriptions' => __( 'Audio Description', 'ableplayer' ),
+			'chapters'     => __( 'Chapters', 'ableplayer' ),
+		);
+		// Switch locale to BCP47 syntax.
+		$default_lang = str_replace( '_', '-', get_locale() );
+		if ( $all_atts['captions'] || $all_atts['subtitles'] || $all_atts['descriptions'] || $all_atts['chapters'] ) {
+			foreach ( $kinds as $kind => $default_label ) {
+				$track = '';
+				if ( ! empty( $all_atts[ $kind ] ) ) {
+					$data = explode( '|', $all_atts[ $kind ] );
+					if ( empty( $data[0] ) ) {
+						continue;
+					}
+					// Optional lang and language.
+					$srclang  = ( isset( $data[1] ) && ! empty( $data[1] ) ) ? $data[1] : $default_lang;
+					$srclabel = ( isset( $data[2] ) && ! empty( $data[2] ) ) ? $data[2] : $default_label;
+					$src      = ( is_numeric( $data[0] ) ) ? wp_get_attachment_url( $data[0] ) : $data[0];
+					$track    = '<track kind="' . $kind . '" srclang="' . esc_attr( $srclang ) . '" srclabel="' . esc_attr( $srclabel ) . '" src="' . esc_url( $src ) . '">';
+					$tracks[] = $track;
+				}
+			}
+		}
+
 		// build a video player.
 		$o  = '<video ';
 		$o .= ' id="' . esc_attr( $all_atts['id'] ) . '"';
@@ -420,6 +552,11 @@ function ableplayer_shortcode( $atts, $content = null ) {
 		}
 		$o .= '>';
 
+		$o .= $source;
+
+		if ( ! empty( $tracks ) ) {
+			$o .= implode( PHP_EOL, $tracks );
+		}
 		// enclosing tags.
 		if ( ! is_null( $content ) ) {
 			// run shortcode parser recursively.
