@@ -6,7 +6,7 @@ Tags: html5,media,audio,video,accessibility
 Requires at least: 4.9
 Tested up to: 6.8
 Requires PHP: 7.0
-Stable tag: 2.0.1
+Stable tag: 2.0.2
 License: MIT
 License URI: https://github.com/ableplayer/ableplayer-wordpress/blob/master/LICENSE
 
@@ -132,6 +132,12 @@ This example uses a shortcode to add a Vimeo player to the page, with two versio
 The Able Player plugin was originally created by [Terrill Thompson](https://terrillthompson.com).
 
 == Changelog ==
+
+= 2.0.2 =
+
+* Bug fix: Default `nowplaying` attribute to empty, rather than false.
+* Bug fix: Omit skin attribute if empty or 2020.
+* Bug fix: If video mimetype is `video/quicktime`, override and set as `video/mp4`, as some browsers require this.
 
 = 2.0.1 =
 

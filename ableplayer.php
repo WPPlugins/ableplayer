@@ -15,14 +15,14 @@
  * Text Domain: ableplayer
  * License:     MIT
  * License URI: https://github.com/ableplayer/ableplayer-wordpress/blob/master/LICENSE
- * Version:     2.0.1
+ * Version:     2.0.2
  */
 
 // Configure debugging mode.
 define( 'ABLEPLAYER_DEBUG', false );
 
 // Get current version number.
-define( 'ABLEPLAYER_VERSION', '2.0.1' );
+define( 'ABLEPLAYER_VERSION', '2.0.2' );
 
 require_once plugin_dir_path( __FILE__ ) . 'inc/settings.php';
 require_once plugin_dir_path( __FILE__ ) . 'inc/generator.php';
@@ -419,8 +419,8 @@ function ableplayer_shortcode( $atts, $content = null ) {
 			'start'            => '',
 			'volume'           => '',
 			'seekinterval'     => '',
-			'nowplaying'       => 'false',
-			'skin'             => '2020',
+			'nowplaying'       => '',
+			'skin'             => '',
 		),
 		$atts,
 		'ableplayer'
@@ -439,6 +439,7 @@ function ableplayer_shortcode( $atts, $content = null ) {
 				return false;
 			} else {
 				$type   = get_post_mime_type( $all_atts['media-id'] );
+				$type   = ( 'video/quicktime' ) ? 'video/mp4' : $type;
 				$source = '<source type="' . esc_attr( $type ) . '" src="' . esc_url( $media_id ) . '"%datasrc%>' . PHP_EOL;
 			}
 		}
@@ -447,6 +448,7 @@ function ableplayer_shortcode( $atts, $content = null ) {
 			$media_desc_id = ( is_numeric( $all_atts['media-desc-id'] ) ) ? wp_get_attachment_url( $all_atts['media-desc-id'] ) : $all_atts['media-desc-id'];
 			if ( $media_desc_id ) {
 				$datatype    = get_post_mime_type( $all_atts['media-desc-id'] );
+				$datatype    = ( 'video/quicktime' ) ? 'video/mp4' : $datatype;
 				$datasource .= ( $type === $datatype ) ? ' data-desc-src="' . esc_url( $media_desc_id ) . '"' : '';
 			}
 		}
@@ -455,6 +457,7 @@ function ableplayer_shortcode( $atts, $content = null ) {
 			$media_asl_id = ( is_numeric( $all_atts['media-asl-id'] ) ) ? wp_get_attachment_url( $all_atts['media-asl-id'] ) : $all_atts['media-desc-id'];
 			if ( $media_asl_id ) {
 				$datatype    = get_post_mime_type( $all_atts['media-asl-id'] );
+				$datatype    = ( 'video/quicktime' ) ? 'video/mp4' : $datatype;
 				$datasource .= ( $type === $datatype ) ? ' data-sign-src="' . esc_url( $media_asl_id ) . '"' : '';
 			}
 		}
@@ -539,7 +542,7 @@ function ableplayer_shortcode( $atts, $content = null ) {
 		if ( ! empty( $all_atts['nowplaying'] ) ) {
 			$o .= ' data-show-now-playing="' . esc_attr( $all_atts['nowplaying'] ) . '"';
 		}
-		if ( ! empty( $all_atts['skin'] ) ) {
+		if ( ! empty( $all_atts['skin'] ) && '2020' !== $all_atts['skin'] ) {
 			$o .= ' data-skin="' . esc_attr( $all_atts['skin'] ) . '"';
 		}
 		if ( ! empty( $all_atts['youtube-id'] ) ) {
