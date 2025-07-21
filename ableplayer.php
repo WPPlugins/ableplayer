@@ -15,14 +15,14 @@
  * Text Domain: ableplayer
  * License:     MIT
  * License URI: https://github.com/ableplayer/ableplayer-wordpress/blob/master/LICENSE
- * Version:     2.0.2
+ * Version:     2.1.0
  */
 
 // Configure debugging mode.
 define( 'ABLEPLAYER_DEBUG', false );
 
 // Get current version number.
-define( 'ABLEPLAYER_VERSION', '2.0.2' );
+define( 'ABLEPLAYER_VERSION', '2.1.0' );
 
 require_once plugin_dir_path( __FILE__ ) . 'inc/settings.php';
 require_once plugin_dir_path( __FILE__ ) . 'inc/generator.php';
@@ -54,10 +54,21 @@ function ableplayer_enqueue_scripts() {
 	// Register/enqueue other dependencies.
 	$cookie_js = ( $debug ) ? '/js.cookie.js' : '/js.cookie.min.js';
 	wp_enqueue_script( 'js-cookie', plugins_url( 'thirdparty', __FILE__ ) . $cookie_js, array(), $version, true );
-	wp_enqueue_script( 'vimeo', 'https://player.vimeo.com/api/player.js', array(), $version, true );
+	if ( 'true' === ableplayer_get_settings( 'vimeo' ) ) {
+		wp_enqueue_script( 'vimeo', 'https://player.vimeo.com/api/player.js', array(), $version, true );
+	}
 	wp_enqueue_style( 'ableplayer-video', plugins_url( 'assets', __FILE__ ) . '/css/media.css', array(), $version );
 	$media_js = ( $debug ) ? 'media.js' : 'media.min.js';
-	wp_register_script( 'ableplayer-video', plugins_url( 'assets', __FILE__ ) . '/js/' . $media_js, array(), $version, true );
+	wp_register_script(
+		'ableplayer-video',
+		plugins_url( 'assets', __FILE__ ) . '/js/' . $media_js,
+		array(),
+		$version,
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		)
+	);
 	wp_localize_script(
 		'ableplayer-video',
 		'ableplayer',
@@ -103,7 +114,16 @@ function ableplayer_enqueue_scripts() {
 	 * @return {array}
 	 */
 	$dependencies = apply_filters( 'ableplayer_dependencies', $dependencies, $debug );
-	wp_enqueue_script( 'ableplayer', $js_dir, $dependencies, $version, true );
+	wp_enqueue_script(
+		'ableplayer',
+		$js_dir,
+		$dependencies,
+		$version,
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		)
+	);
 	wp_enqueue_style( 'ableplayer', $css_dir, array(), $version );
 }
 add_action( 'wp_enqueue_scripts', 'ableplayer_enqueue_scripts' );
@@ -425,11 +445,19 @@ function ableplayer_shortcode( $atts, $content = null ) {
 		$atts,
 		'ableplayer'
 	);
+	// If vimeo ID is set, enqueue the vimeo player.
+	if ( $all_atts['vimeo-id'] ) {
+		$debug   = ( SCRIPT_DEBUG || ABLEPLAYER_DEBUG ) ? true : false;
+		$version = ABLEPLAYER_VERSION;
+		$version = ( $debug ) ? $version . '-' . wp_rand( 1000, 9999 ) : $version;
+		wp_enqueue_script( 'vimeo', 'https://player.vimeo.com/api/player.js', array( 'ableplayer' ), $version, true );
+	}
 
 	$source     = '';
 	$datasource = '';
+	$element    = 'video';
 	if ( ! ( $all_atts['youtube-id'] || $all_atts['vimeo-id'] || $all_atts['media-id'] ) ) {
-		// Shortcode must have one of YouTube, Vimeo, or local video source.
+		// Shortcode must have one of YouTube, Vimeo, or a local source.
 		return false;
 	} else {
 		if ( $all_atts['media-id'] ) {
@@ -438,9 +466,10 @@ function ableplayer_shortcode( $atts, $content = null ) {
 			if ( ! $media_id ) {
 				return false;
 			} else {
-				$type   = get_post_mime_type( $all_atts['media-id'] );
-				$type   = ( 'video/quicktime' ) ? 'video/mp4' : $type;
-				$source = '<source type="' . esc_attr( $type ) . '" src="' . esc_url( $media_id ) . '"%datasrc%>' . PHP_EOL;
+				$type    = get_post_mime_type( $all_atts['media-id'] );
+				$type    = ( 'video/quicktime' === $type ) ? 'video/mp4' : $type;
+				$element = ( wp_attachment_is( 'audio', $all_atts['media-id'] ) ) ? 'audio' : 'video';
+				$source  = '<source type="' . esc_attr( $type ) . '" src="' . esc_url( $media_id ) . '"%datasrc%>' . PHP_EOL;
 			}
 		}
 		if ( $all_atts['media-desc-id'] ) {
@@ -491,7 +520,7 @@ function ableplayer_shortcode( $atts, $content = null ) {
 		}
 
 		// build a video player.
-		$o  = '<video ';
+		$o  = PHP_EOL . "<$element";
 		$o .= ' id="' . esc_attr( $all_atts['id'] ) . '"';
 		$o .= ' data-able-player';
 		if ( ableplayer_is_true( $all_atts['autoplay'] ) ) {
@@ -524,10 +553,10 @@ function ableplayer_shortcode( $atts, $content = null ) {
 		if ( ! empty( $all_atts['height'] ) ) {
 			$o .= ' height="' . esc_attr( $all_atts['height'] ) . '"';
 		}
-		if ( ! empty( $all_atts['heading'] ) ) {
+		if ( ! empty( $all_atts['heading'] ) && 'auto' !== $all_atts['heading'] ) {
 			$o .= ' data-heading-level="' . esc_attr( $all_atts['heading'] ) . '"';
 		}
-		if ( ! empty( $all_atts['speed'] ) ) {
+		if ( ! empty( $all_atts['speed'] ) && ableplayer_get_settings( 'default_speed' ) !== $all_atts['speed'] ) {
 			$o .= ' data-speed-icons="' . esc_attr( $all_atts['speed'] ) . '"';
 		}
 		if ( ! empty( $all_atts['start'] ) ) {
@@ -562,10 +591,10 @@ function ableplayer_shortcode( $atts, $content = null ) {
 		}
 		$o .= '>' . PHP_EOL;
 
-		$o .= $source;
+		$o .= "\t" . $source;
 
 		if ( ! empty( $tracks ) ) {
-			$o .= implode( PHP_EOL, $tracks );
+			$o .= implode( PHP_EOL . "\t", $tracks );
 		}
 		// enclosing tags.
 		if ( ! is_null( $content ) ) {
@@ -574,7 +603,7 @@ function ableplayer_shortcode( $atts, $content = null ) {
 		}
 
 		// end media tag.
-		$o .= PHP_EOL . '</video>';
+		$o .= PHP_EOL . "</$element>";
 
 		return $o;
 	}

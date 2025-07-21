@@ -6,6 +6,13 @@
     width: 20%;
 }
 
+#ableplayer-settings form p {
+	display: flex;
+	align-items: center;
+	column-gap: 10px;
+	flex-wrap: wrap;
+}
+
 @media (max-width: 782px) {
     .ableplayer-narrow {
         width: 100%;
@@ -164,7 +171,6 @@
 	display: block;
 }
 
-
 #ableplayer-generator .shortcode-preview {
 	display: grid;
 	grid-template-columns: 1fr auto auto;
@@ -178,17 +184,17 @@
 	}
 }
 
-input + .ableplayer-input-description {
-	margin-top: 4px;
+.ableplayer-text-input label {
+	flex-basis: 100%;
 }
 
 .ableplayer-input-description {
 	display: inline-flex;
 	align-items: center;
 	border-left: 4px solid #72aee6;
-	box-shadow: 1px 3px 3px #bbb;
 	padding: 4px;
 	position: relative;
+	color: #646970;
 }
 
 .ableplayer-copy-button {
