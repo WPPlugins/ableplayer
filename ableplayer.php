@@ -15,14 +15,14 @@
  * Text Domain: ableplayer
  * License:     MIT
  * License URI: https://github.com/ableplayer/ableplayer-wordpress/blob/master/LICENSE
- * Version:     2.1.0
+ * Version:     2.2.0
  */
 
 // Configure debugging mode.
 define( 'ABLEPLAYER_DEBUG', false );
 
 // Get current version number.
-define( 'ABLEPLAYER_VERSION', '2.1.0' );
+define( 'ABLEPLAYER_VERSION', '2.2.0' );
 
 require_once plugin_dir_path( __FILE__ ) . 'inc/settings.php';
 require_once plugin_dir_path( __FILE__ ) . 'inc/generator.php';
@@ -69,11 +69,13 @@ function ableplayer_enqueue_scripts() {
 			'strategy'  => 'defer',
 		)
 	);
+	$settings = ableplayer_get_settings();
+	unset( $settings['last_shortcode'] );
 	wp_localize_script(
 		'ableplayer-video',
 		'ableplayer',
 		array(
-			'settings' => ableplayer_get_settings(),
+			'settings' => $settings,
 		)
 	);
 
@@ -361,6 +363,10 @@ function able_player_parameters() {
 			'default'     => '',
 			'description' => __( 'YouTube ID or URL of an alternative described version of a video.', 'ableplayer' ),
 		),
+		'youtube-sign-src'    => array(
+			'default'     => '',
+			'description' => __( 'YouTube ID or URL of a sign language interpreted version of a video.', 'ableplayer' ),
+		),
 		'youtube-nocookie'    => array(
 			'default'     => '',
 			'description' => __( 'If set to “true” the YouTube video will be embedded using the “youtube-nocookie.com” host.', 'ableplayer' ),
@@ -417,6 +423,7 @@ function ableplayer_shortcode( $atts, $content = null ) {
 			'youtube-id'       => '',
 			'youtube-desc-id'  => '',
 			'youtube-nocookie' => '',
+			'youtube-sign-src' => '',
 			'vimeo-id'         => '',
 			'vimeo-desc-id'    => '',
 			'media-id'         => '',
@@ -426,6 +433,7 @@ function ableplayer_shortcode( $atts, $content = null ) {
 			'subtitles'        => '',
 			'descriptions'     => '',
 			'chapters'         => '',
+			'transcript-div'   => '',
 			'autoplay'         => 'false',
 			'preload'          => 'metadata',
 			'loop'             => 'false',
@@ -435,7 +443,7 @@ function ableplayer_shortcode( $atts, $content = null ) {
 			'width'            => '',
 			'height'           => '',
 			'heading'          => '',
-			'speed'            => 'animals',
+			'speed'            => ableplayer_get_settings( 'default_speed' ),
 			'start'            => '',
 			'volume'           => '',
 			'seekinterval'     => '',
@@ -445,6 +453,8 @@ function ableplayer_shortcode( $atts, $content = null ) {
 		$atts,
 		'ableplayer'
 	);
+	// Globally remove white space on attributes.
+	$all_atts = map_deep( $all_atts, 'trim' );
 	// If vimeo ID is set, enqueue the vimeo player.
 	if ( $all_atts['vimeo-id'] ) {
 		$debug   = ( SCRIPT_DEBUG || ABLEPLAYER_DEBUG ) ? true : false;
@@ -543,6 +553,7 @@ function ableplayer_shortcode( $atts, $content = null ) {
 			// Allow passing an attachment ID as poster.
 			$poster = $all_atts['poster'];
 			if ( is_numeric( $poster ) ) {
+				$poster = absint( $poster );
 				$poster = wp_get_attachment_image_url( $poster, 'large' );
 			}
 			$o .= ' poster="' . esc_attr( $poster ) . '"';
@@ -556,7 +567,7 @@ function ableplayer_shortcode( $atts, $content = null ) {
 		if ( ! empty( $all_atts['heading'] ) && 'auto' !== $all_atts['heading'] ) {
 			$o .= ' data-heading-level="' . esc_attr( $all_atts['heading'] ) . '"';
 		}
-		if ( ! empty( $all_atts['speed'] ) && ableplayer_get_settings( 'default_speed' ) !== $all_atts['speed'] ) {
+		if ( ! empty( $all_atts['speed'] ) ) {
 			$o .= ' data-speed-icons="' . esc_attr( $all_atts['speed'] ) . '"';
 		}
 		if ( ! empty( $all_atts['start'] ) ) {
@@ -580,6 +591,9 @@ function ableplayer_shortcode( $atts, $content = null ) {
 		if ( ! empty( $all_atts['youtube-desc-id'] ) ) {
 			$o .= ' data-youtube-desc-id="' . esc_attr( $all_atts['youtube-desc-id'] ) . '"';
 		}
+		if ( ! empty( $all_atts['youtube-sign-src'] ) ) {
+			$o .= ' data-youtube-sign-src="' . esc_attr( $all_atts['youtube-sign-src'] ) . '"';
+		}
 		if ( ! empty( $all_atts['youtube-nocookie'] ) ) {
 			$o .= ' data-youtube-nocookie="' . esc_attr( $all_atts['youtube-nocookie'] ) . '"';
 		}
@@ -588,6 +602,9 @@ function ableplayer_shortcode( $atts, $content = null ) {
 		}
 		if ( ! empty( $all_atts['vimeo-desc-id'] ) ) {
 			$o .= ' data-vimeo-desc-id="' . esc_attr( $all_atts['vimeo-desc-id'] ) . '"';
+		}
+		if ( ! empty( $all_atts['transcript-div'] ) ) {
+			$o .= ' data-transcript-div="' . esc_attr( $all_atts['transcript-div'] ) . '"';
 		}
 		$o .= '>' . PHP_EOL;
 
