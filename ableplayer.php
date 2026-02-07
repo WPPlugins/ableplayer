@@ -15,14 +15,14 @@
  * Text Domain: ableplayer
  * License:     MIT
  * License URI: https://github.com/ableplayer/ableplayer-wordpress/blob/master/LICENSE
- * Version:     2.2.1
+ * Version:     2.3.0
  */
 
 // Configure debugging mode.
 define( 'ABLEPLAYER_DEBUG', false );
 
 // Get current version number.
-define( 'ABLEPLAYER_VERSION', '2.2.1' );
+define( 'ABLEPLAYER_VERSION', '2.3.0' );
 
 require_once plugin_dir_path( __FILE__ ) . 'inc/settings.php';
 require_once plugin_dir_path( __FILE__ ) . 'inc/generator.php';
@@ -48,12 +48,17 @@ function ableplayer_plugin_deactivated() {
  * Load styles and scripts to head.
  */
 function ableplayer_enqueue_scripts() {
-	$debug   = ( SCRIPT_DEBUG || ABLEPLAYER_DEBUG ) ? true : false;
-	$version = ABLEPLAYER_VERSION;
-	$version = ( $debug ) ? $version . '-' . wp_rand( 1000, 9999 ) : $version;
+	$debug        = ( SCRIPT_DEBUG || ABLEPLAYER_DEBUG ) ? true : false;
+	$version      = ABLEPLAYER_VERSION;
+	$version      = ( $debug ) ? $version . '-' . wp_rand( 1000, 9999 ) : $version;
+	$dependencies = array( 'jquery', 'ableplayer-video' );
+
 	// Register/enqueue other dependencies.
-	$cookie_js = ( $debug ) ? '/js.cookie.js' : '/js.cookie.min.js';
-	wp_enqueue_script( 'js-cookie', plugins_url( 'thirdparty', __FILE__ ) . $cookie_js, array(), $version, true );
+	if ( 'true' === ableplayer_get_settings( 'cookies' ) ) {
+		$cookie_js = ( $debug ) ? '/js.cookie.js' : '/js.cookie.min.js';
+		wp_enqueue_script( 'js-cookie', plugins_url( 'thirdparty', __FILE__ ) . $cookie_js, array(), $version, true );
+		$dependencies = array( 'js-cookie', 'jquery', 'ableplayer-video' );
+	}
 	if ( 'true' === ableplayer_get_settings( 'vimeo' ) ) {
 		wp_enqueue_script( 'vimeo', 'https://player.vimeo.com/api/player.js', array(), $version, true );
 	}
@@ -104,7 +109,6 @@ function ableplayer_enqueue_scripts() {
 	 */
 	$css_dir = apply_filters( 'able_player_css', plugins_url( '', __FILE__ ) . '/' . $css_file, $debug );
 
-	$dependencies = array( 'js-cookie', 'jquery', 'ableplayer-video' );
 	/**
 	 * Filter the Able Player script dependencies.
 	 *
@@ -665,5 +669,28 @@ function ableplayer_is_true( $condition ) {
 		return true;
 	} else {
 		return false;
+	}
+}
+
+
+add_action( 'admin_notices', 'able_status_notice', 10 );
+/**
+ * Display notice in Playground for demo purposes.
+ */
+function able_status_notice() {
+	// Only shown when in the Playground preview.
+	if ( 'true' === get_option( 'able_show_playground_intro', '' ) ) {
+		$settings_url = admin_url( 'options-general.php?page=ableplayer' );
+		echo '<div class="notice notice-info">';
+		echo '<h3>' . __( 'Thanks for trying out Able Player!', 'ableplayer' ) . '</h3>';
+		echo '<p>' . __( "Let me give you a few quick things to try out while you're here:", 'ableplayer' ) . '</p>';
+		echo '<ol>';
+		echo '<li>' . __( 'Create a new post and add media to experiment with Able Player.', 'ableplayer' ) . '</li>';
+		// translators: link to settings page.
+		echo '<li>' . sprintf( __( 'Visit the <a href="%s">Able Player settings page</a> and explore options.', 'ableplayer' ), esc_url( $settings_url ) ) . '</li>';
+		echo '</ol>';
+		// translators: link to plugin documentation.
+		echo '<p>' . sprintf( __( 'To learn more, check out the <a href="%s">player documentation</a>.', 'ableplayer' ), 'https://ableplayer.github.io/ableplayer/' ) . '</p>';
+		echo '</div>';
 	}
 }

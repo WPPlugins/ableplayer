@@ -5,9 +5,9 @@ Author URI: https://www.joedolson.com
 Donate link: https://www.joedolson.com/donate/
 Tags: html5,media,audio,video,accessibility
 Requires at least: 4.9
-Tested up to: 6.8
+Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.2.1
+Stable tag: 2.3.0
 License: MIT
 License URI: https://github.com/ableplayer/ableplayer-wordpress/blob/master/LICENSE
 
@@ -135,6 +135,13 @@ This example uses a shortcode to add a Vimeo player to the page, with two versio
 The Able Player plugin was originally created by [Terrill Thompson](https://terrillthompson.com).
 
 == Changelog ==
+
+= 2.3.0 =
+
+* Add Playground previews on .org
+* Update to [Able Player v4.8.0](https://github.com/ableplayer/ableplayer/releases/tag/v4.8.0).
+* New feature to enable/disable cookies.
+* Bug fix: Use history.pushState on tabs change.
 
 = 2.2.1 =
 
