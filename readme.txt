@@ -5,9 +5,9 @@ Author URI: https://www.joedolson.com
 Donate link: https://www.joedolson.com/donate/
 Tags: html5,media,audio,video,accessibility
 Requires at least: 4.9
-Tested up to: 6.9
+Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.3.0
+Stable tag: 2.4.0
 License: MIT
 License URI: https://github.com/ableplayer/ableplayer-wordpress/blob/master/LICENSE
 
@@ -20,8 +20,8 @@ This plug-in uses Able Player, an open-source fully-accessible cross-browser HTM
 == Installation ==
 
 1. Upload the unzipped folder `ableplayer` to the `/wp-content/plugins/` directory.
-1. Activate the Able Player plugin through the 'Plugins' menu in WordPress
-1. Follow the Instructions for Use
+1. Activate the Able Player plugin through the 'Plugins' menu in WordPress.
+1. Follow the Instructions for Use.
 
 == Screenshots ==
 
@@ -32,7 +32,7 @@ This plug-in uses Able Player, an open-source fully-accessible cross-browser HTM
 
 There are currently three ways to add an Able Player instance to a WordPress site:
 
-1. Go to Settings > Able Player > Settings and enable the options to use Able Player for all video, audio, and playlists. Able Player will automatically replace MediaElement.jss or the default WordPress video/audio blocks with Able Player.
+1. Go to Settings > Able Player > Settings and enable the options to use Able Player for all video, audio, and playlists. Able Player will automatically replace MediaElement.js or the default WordPress video/audio blocks with Able Player.
 2. Go to Settings > Able Player > Shortcodes to generate an `[ableplayer]` shortcode.
 3. Enter or paste any valid HTML5 Able Player code into your web page. Full documentation is available on the [Able Player](http://ableplayer.github.io/ableplayer) project page on GitHub.
 
@@ -50,7 +50,7 @@ The `[ableplayer]` shortcode supports the following attributes.
 
 * `youtube-id` - 11-character YouTube ID or YouTube URL.
 * `vimeo-id` - Vimeo ID or URL.
-* `media-id' - An attachment ID for a media file in your WordPress media library or the URL to a hosted video.
+* `media-id` - An attachment ID for a media file in your WordPress media library or the URL to a hosted video.
 
 = Additional Player Content =
 
@@ -135,6 +135,19 @@ This example uses a shortcode to add a Vimeo player to the page, with two versio
 The Able Player plugin was originally created by [Terrill Thompson](https://terrillthompson.com).
 
 == Changelog ==
+
+= 2.4.0 =
+
+* Feature: Add support to generate Able Player shortcodes using media URLs.
+* Feature: Add option dynamic replacement for YouTube embeds.
+* Bug fix: Don't show a notice in shortcode generator when no action taken.
+* Bug fix: Fix positioning of shortcode 'copied' indicator.
+* Bug fix: Add an uninstall routine.
+* Update to [Able Player v5.0.0](https://github.com/ableplayer/ableplayer/releases/tag/v5.0.0)
+* New filter: `ableplayer_capability` to modify who has access to Able Player settings.
+* Dev: Get Able Player from NPM
+* Docs: Update hook docs generation method.
+* Remove obsolete assets following change to use NPM.
 
 = 2.3.0 =
 
