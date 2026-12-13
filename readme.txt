@@ -4,12 +4,12 @@ Plugin URI: https://github.com/ableplayer/ableplayer-wordpress
 Author URI: https://www.joedolson.com
 Donate link: https://www.joedolson.com/donate/
 Tags: html5,media,audio,video,accessibility
-Requires at least: 4.9
-Tested up to: 7.0
+Requires at least: 6.4
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.4.0
+Stable tag: 2.5.0
 License: MIT
-License URI: https://github.com/ableplayer/ableplayer-wordpress/blob/master/LICENSE
+License URI: https://github.com/ableplayer/ableplayer-wordpress/blob/main/LICENSE
 
 Accessible HTML5 media player
 
@@ -135,6 +135,11 @@ This example uses a shortcode to add a Vimeo player to the page, with two versio
 The Able Player plugin was originally created by [Terrill Thompson](https://terrillthompson.com).
 
 == Changelog ==
+
+= 2.5.0 =
+
+* Update to Able Player v5.1.0
+* Remove unreferenced node_modules from release package.
 
 = 2.4.0 =
 

@@ -15,14 +15,18 @@
  * Text Domain: ableplayer
  * License:     MIT
  * License URI: https://github.com/ableplayer/ableplayer-wordpress/blob/master/LICENSE
- * Version:     2.4.0
+ * Version:     2.5.0
  */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 // Configure debugging mode.
 define( 'ABLEPLAYER_DEBUG', false );
 
 // Get current version number.
-define( 'ABLEPLAYER_VERSION', '2.4.0' );
+define( 'ABLEPLAYER_VERSION', '2.5.0' );
 
 require_once plugin_dir_path( __FILE__ ) . 'inc/settings.php';
 require_once plugin_dir_path( __FILE__ ) . 'inc/generator.php';
@@ -170,7 +174,7 @@ add_action( 'admin_enqueue_scripts', 'ableplayer_admin_scripts' );
  *
  * @return array
  */
-function able_player_parameters() {
+function ableplayer_parameters() {
 	/**
 	 * 'default': Default value in shortcode.
 	 * 'description': Explanation of field and value expected.
@@ -676,25 +680,24 @@ function ableplayer_is_true( $condition ) {
 	}
 }
 
-
-add_action( 'admin_notices', 'able_status_notice', 10 );
+add_action( 'admin_notices', 'ableplayer_status_notice', 10 );
 /**
  * Display notice in Playground for demo purposes.
  */
-function able_status_notice() {
+function ableplayer_status_notice() {
 	// Only shown when in the Playground preview.
 	if ( 'true' === get_option( 'able_show_playground_intro', '' ) ) {
 		$settings_url = admin_url( 'options-general.php?page=ableplayer' );
 		echo '<div class="notice notice-info">';
-		echo '<h3>' . __( 'Thanks for trying out Able Player!', 'ableplayer' ) . '</h3>';
-		echo '<p>' . __( "Let me give you a few quick things to try out while you're here:", 'ableplayer' ) . '</p>';
+		echo '<h3>' . esc_html__( 'Thanks for trying out Able Player!', 'ableplayer' ) . '</h3>';
+		echo '<p>' . esc_html__( "Let me give you a few quick things to try out while you're here:", 'ableplayer' ) . '</p>';
 		echo '<ol>';
-		echo '<li>' . __( 'Create a new post and add media to experiment with Able Player.', 'ableplayer' ) . '</li>';
+		echo '<li>' . esc_html__( 'Create a new post and add media to experiment with Able Player.', 'ableplayer' ) . '</li>';
 		// translators: link to settings page.
-		echo '<li>' . sprintf( __( 'Visit the <a href="%s">Able Player settings page</a> and explore options.', 'ableplayer' ), esc_url( $settings_url ) ) . '</li>';
+		echo '<li>' . sprintf( wp_kses_post( __( 'Visit the <a href="%s">Able Player settings page</a> and explore options.', 'ableplayer' ) ), esc_url( $settings_url ) ) . '</li>';
 		echo '</ol>';
 		// translators: link to plugin documentation.
-		echo '<p>' . sprintf( __( 'To learn more, check out the <a href="%s">player documentation</a>.', 'ableplayer' ), 'https://ableplayer.github.io/ableplayer/' ) . '</p>';
+		echo '<p>' . sprintf( wp_kses_post( __( 'To learn more, check out the <a href="%s">player documentation</a>.', 'ableplayer' ) ), 'https://ableplayer.github.io/ableplayer/' ) . '</p>';
 		echo '</div>';
 	}
 }
